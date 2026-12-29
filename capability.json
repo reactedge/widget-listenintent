@@ -16,8 +16,16 @@
     "Use the exercise with a keyboard and on narrow screens.",
     "Read translated interface labels with French fallback.",
     "Record an activity when the host notifies the widget that the game has been revealed.",
-    "Record an activity when the host notifies the widget that the game has been hidden."
+    "Record an activity when the host notifies the widget that the game has been hidden.",
+    "Report one journey reveal when the host first shows the game with analytics consent.",
+    "Report the first interaction, Back and Resume in sequence within the same game journey.",
+    "Associate each submitted answer with its game journey and a distinct evaluation ID even after an accepted answer.",
+    "Keep both the journey ID and the evaluation ID when retrying a failed submission.",
+    "Report whether the learner played or submitted an answer on explicit Exit and start a new journey on the next Play.",
+    "Start a fresh game journey after a page reload with analytics consent.",
+    "Allow answers without journey tracking when analytics consent is rejected.",
+    "Stop journey tracking and allow further answers when analytics consent is withdrawn."
   ],
-  "signals": {"consumes": ["game-seen", "game-hidden"], "emits": []},
+  "signals": {"consumes": ["game-seen", "game-hidden", "game-exit"], "emits": []},
   "runtime": {"rendering": ["client", "ssr"]}
 }
