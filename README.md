@@ -31,7 +31,7 @@ or page reload starts a fresh journey. All three signals need no payload.
 
 The host gates these signals on analytics consent. Withhold them on rejection
 and reload the page on withdrawal. The widget posts milestones to
-`POST /v1/listenintent/journey` with `correlationId`, `sequence` and `event`.
+`journeyUrl` with `correlationId`, `sequence` and `event`.
 Analytics failures do not block answer evaluation.
 
 ## Run locally
@@ -40,7 +40,7 @@ Check out this widget at `widgets/listenintent` inside a ReactEdge platform
 checkout with its dependencies installed. The build loads shared presets from
 `../../packages/widget-build`.
 
-Follow the README in `py-api-listenintent` to start the Python FastAPI engine on
+Start the ListenIntent API on
 `http://localhost:8035`. Set `OPENAI_API_KEY` only in the engine’s environment.
 Allow the Vite origin (normally `http://localhost:5173`) in the engine’s CORS
 configuration.
@@ -58,19 +58,27 @@ the engine.
 
 ## Configure the API
 
-Set the public base URL in the **Listen Intent API base URL** field of `mise run configure:ui`
-or the matching prompt in `mise run configure`. Both save `LISTENINTENT_API_BASE_URL`
-for the store. Keep the OpenAI key out of these settings.
+Supply both full HTTP or HTTPS endpoint URLs in the host runtime. Paths and
+origins can differ. Keep credentials, query strings and fragments out of these
+URLs. Keep the OpenAI key on the server.
 
-The browser host supplies this runtime configuration in
-`public/reactedge-runtime.json` for local development.
+For local development, `public/reactedge-runtime.json` contains the following
+settings.
 
 ```json
-{"integrations":{"listenintentApi":{"baseUrl":"http://localhost:8035"}}}
+{
+  "integrations": {
+    "listenintentApi": {
+      "evaluateUrl": "http://localhost:8035/v1/listenintent/evaluate",
+      "journeyUrl": "http://localhost:8035/v1/listenintent/journey"
+    }
+  }
+}
 ```
 
-Submitting sends the displayed story, level and answer to
-`POST /v1/listenintent/evaluate`. Query parameters include a new `evaluationId`
+Existing hosts that supply only `baseUrl` retain the default routes shown above.
+Submitting posts the displayed story, level and answer to `evaluateUrl`.
+Query parameters include a new `evaluationId`
 per submission, reused on retry, and the active journey's `correlationId` when
 available. An accepted answer leaves the journey open for further practice.
 The API sends the exercise to OpenAI. Use fictional

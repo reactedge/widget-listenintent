@@ -8,22 +8,21 @@ import {Feedback} from "./Exercise/Feedback.tsx";
 
 export function Exercise({config}: {config: WidgetViewConfig}) {
     const {t} = useTranslationState();
-    const {bindGame, index, story, level, changeLevel, nextStory, answer, edit, submit, result} =
-        useExercise(config.integrations?.listenintentApi.baseUrl);
+    const {form, difficulty, reading, response, result} = useExercise(config.integrations);
     const pending = result.status === "pending";
     const action = result.status === "error" ? "Réessayer" : "Analyser ma réponse";
 
     return (
-        <form ref={bindGame} className="exercise" onSubmit={submit}>
+        <form className="exercise" {...form}>
             <header>
                 <h2>{t(config.data.title)}</h2>
-                <LevelPicker level={level} changeLevel={changeLevel} />
+                <LevelPicker {...difficulty} />
             </header>
-            <StoryCard story={story} index={index} nextStory={nextStory} />
-            <Answer level={level} story={story} answer={answer} edit={edit} pending={pending} />
+            <StoryCard {...reading} />
+            <Answer level={difficulty.level} story={reading.story} {...response} pending={pending} />
             <footer>
                 <small>{t("Réponse analysée par IA. Évitez les informations personnelles.")}</small>
-                <button type="submit" disabled={!answer.trim() || pending}>
+                <button type="submit" disabled={!response.answer.trim() || pending}>
                     {pending ? t("Analyse en cours…") : t(action)}
                     <span aria-hidden="true">→</span>
                 </button>

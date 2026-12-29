@@ -1,9 +1,10 @@
 type Exit = "exited_unplayed" | "exited_before_submission" | "exited_after_submission";
 type Change = "story_changed" | "level_changed";
 type Milestone = "revealed" | "started" | "paused" | "resumed" | "submitted" | Change | Exit;
+export type JourneyEvent = {correlationId: string; sequence: number; event: Milestone};
 export type Attempt = {evaluationId: string; correlationId: string | undefined};
 
-export function createGameJourney(baseUrl: string) {
+export function createGameJourney(recordJourney: (event: JourneyEvent) => void) {
     let correlationId: string | undefined;
     let sequence = 0;
     let paused = false;
@@ -11,14 +12,7 @@ export function createGameJourney(baseUrl: string) {
 
     function report(event: Milestone) {
         if (!correlationId) return;
-        void fetch(`${baseUrl}/v1/listenintent/journey`, {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({correlationId, sequence: ++sequence, event}),
-            keepalive: true
-        }).catch(() => {
-            // Analytics delivery must never interrupt practice.
-        });
+        recordJourney({correlationId, sequence: ++sequence, event});
     }
 
     function reveal() {

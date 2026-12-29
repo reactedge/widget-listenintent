@@ -1,9 +1,10 @@
 import {expect, test, type Locator, type Page} from "@playwright/test";
 import contract from "../public/default.json" with {type: "json"};
 
-const service = "https://example.test/practice";
-const endpoint = (url: URL) => url.origin + url.pathname === service + "/v1/listenintent/evaluate";
-const journeyEndpoint = service + "/v1/listenintent/journey";
+const evaluateUrl = "https://example.test/practice/review";
+const journeyUrl = "https://analytics.example.test/events/listening";
+const runtime = {integrations: {listenintentApi: {evaluateUrl, journeyUrl}}};
+const endpoint = (url: URL) => url.origin + url.pathname === evaluateUrl;
 const evaluation = {
     accepted: true,
     painPoints: ["Des horaires imprévisibles"],
@@ -14,10 +15,10 @@ const question = "Comment ces changements vous affectent-ils ?";
 
 test.beforeEach(async ({page}) => {
     await page.route("**/reactedge-runtime.json*", route => route.fulfill({
-        json: {integrations: {listenintentApi: {baseUrl: service + "/"}}}
+        json: runtime
     }));
     await page.route(endpoint, route => route.fulfill({json: evaluation}));
-    await page.route(journeyEndpoint, route => route.fulfill({status: 204}));
+    await page.route(journeyUrl, route => route.fulfill({status: 204}));
 });
 
 async function open(page: Page) {
@@ -143,21 +144,29 @@ test("Review the difficulties and feedback returned by the service and revise th
 });
 
 test("Retry a failed evaluation without losing the answer.", async ({page}) => {
-    await page.route(endpoint, route => route.fulfill({status: 503}), {times: 1});
-    const {intermediate, input, submit, root} = await open(page);
-    await intermediate.check();
-    await input.fill(description);
-    await submit.click();
-    await expect(root.getByRole("alert")).toBeVisible();
-    await expect(input).toHaveValue(description);
-    await root.getByRole("button", {name: "Réessayer"}).click();
-    await expect(root).toContainText(evaluation.feedback);
+    const failures = [
+        {name: "Service unavailable", response: {status: 503}},
+        {name: "Invalid evaluation", response: {json: {...evaluation, accepted: "yes"}}}
+    ];
+    for (const {name, response} of failures) {
+        await test.step(name, async () => {
+            await page.route(endpoint, route => route.fulfill(response), {times: 1});
+            const {intermediate, input, submit, root} = await open(page);
+            await intermediate.check();
+            await input.fill(description);
+            await submit.click();
+            await expect(root.getByRole("alert")).toBeVisible();
+            await expect(input).toHaveValue(description);
+            await root.getByRole("button", {name: "Réessayer"}).click();
+            await expect(root).toContainText(evaluation.feedback);
+        });
+    }
 });
 
 test("See an error if required runtime configuration is missing.", async ({page}) => {
     await page.route("**/reactedge-runtime.json*", route => route.fulfill({json: {integrations: {}}}));
     const requests: string[] = [];
-    page.on("request", req => { if (req.url().includes("/v1/listenintent")) requests.push(req.url()); });
+    page.on("request", req => { if (req.method() === "POST") requests.push(req.url()); });
     const {root, submit} = await open(page);
     await expect(root.getByRole("alert")).toBeVisible();
     await expect(submit).toHaveCount(0);
@@ -197,9 +206,8 @@ interface RuntimeApi {
 async function renderHost(host: Locator, entry: Entry, title: string) {
     await host.evaluate(async (container, options) => {
         if (!(container instanceof HTMLElement)) throw new Error("Missing host");
-        const {entry, title, contract, service} = options;
+        const {entry, title, contract, runtime} = options;
         const config = {...contract, data: {title}};
-        const runtime = {integrations: {listenintentApi: {baseUrl: service}}};
         if (entry === "package") {
             const path = "/api/package.ts";
             const api = await import(path);
@@ -208,7 +216,7 @@ async function renderHost(host: Locator, entry: Entry, title: string) {
             const api = (window as typeof window & {ReactEdge_listenintent: RuntimeApi}).ReactEdge_listenintent;
             api.mount(container, config, undefined, runtime);
         }
-    }, {entry, title, contract, service});
+    }, {entry, title, contract, runtime});
     await expect(host.getByRole("heading", {name: title, exact: true})).toBeVisible();
 }
 
@@ -283,7 +291,7 @@ async function observeGame(page: Page) {
     page.on("request", request => {
         if (request.method() !== "POST") return;
         const url = new URL(request.url());
-        if (url.href === journeyEndpoint) milestones.push(request.postDataJSON());
+        if (url.href === journeyUrl) milestones.push(request.postDataJSON());
         if (endpoint(url)) submissions.push(url.searchParams);
     });
     const game = await open(page);
