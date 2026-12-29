@@ -1,4 +1,4 @@
-import type {Level} from "../../../services/evaluate.ts";
+import type {Level} from "../../../Model/ListenIntentModel.ts";
 import type {Story} from "../../../stories.ts";
 import {useTranslationState} from "../../../state/Translation/useTranslationState.ts";
 

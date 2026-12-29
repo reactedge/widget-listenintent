@@ -1,13 +1,12 @@
-import type {Ref} from "react";
 import type {WidgetViewConfig} from "../bootstrap/config/Config.ts";
 import {TranslationStateProvider} from "../state/Translation/TranslationStateProvider.tsx";
 import {Exercise} from "./WidgetListenintent/Exercise.tsx";
 
-type Props = {config: WidgetViewConfig; ref?: Ref<HTMLElement>};
+type Props = {config: WidgetViewConfig};
 
-export function WidgetListenintent({config, ref}: Props) {
+export function WidgetListenintent({config}: Props) {
     return (
-        <section ref={ref} lang="fr">
+        <section lang="fr">
             <TranslationStateProvider translations={config.translations}>
                 <Exercise config={config} />
             </TranslationStateProvider>

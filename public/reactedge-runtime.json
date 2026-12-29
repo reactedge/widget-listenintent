@@ -1,5 +1,8 @@
 {
   "integrations": {
-    "listenintentApi": {"baseUrl": "http://localhost:8035"}
+    "listenintentApi": {
+      "evaluateUrl": "http://localhost:8035/v1/listenintent/evaluate",
+      "journeyUrl": "http://localhost:8035/v1/listenintent/journey"
+    }
   }
 }

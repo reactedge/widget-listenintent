@@ -17,7 +17,7 @@ export default function WidgetWrapper({contract, runtime}: Props) {
         // Keep the contract's dictionary available when only the runtime failed.
     }
 
-    return config ? <WidgetListenintent config={config} ref={recordGameVisibility} /> : (
+    return config ? <WidgetListenintent config={config} /> : (
         <TranslationStateProvider translations={WidgetConfigSchema.safeParse(contract).data?.translations ?? {}}>
             <ConfigurationError ref={recordGameVisibility} />
         </TranslationStateProvider>

@@ -1,14 +1,15 @@
 import {z} from "zod";
 
-const baseUrl = z.url({protocol: /^https?$/})
+const endpoint = z.url({protocol: /^https?$/})
     .refine(value => {
         const url = new URL(value);
         return !url.username && !url.password && !/[?#]/.test(value);
-    })
-    .transform(value => value.replace(/\/+$/, ""));
+    });
+
+const listenintentApi = z.object({evaluateUrl: endpoint, journeyUrl: endpoint});
 
 export const SchemaRuntimeConfig = z.object({
-    integrations: z.object({listenintentApi: z.object({baseUrl})})
+    integrations: z.object({listenintentApi})
 });
 
 export type SchemaRuntimeConfig = z.infer<typeof SchemaRuntimeConfig>;

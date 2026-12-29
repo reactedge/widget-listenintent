@@ -15,7 +15,7 @@ An instruction such as « Demandez un planning fixe » jumps to advice.
 
 ## Game visibility
 
-Dispatch a `game-seen` or `game-hidden` event on the mounted `<listenintent-widget>`
+With analytics consent, dispatch a `game-seen` or `game-hidden` event on the mounted `<listenintent-widget>`
 element when the host reveals or hides it. Each notification produces one
 `reactedge:activity` event on `window` with `detail.phase` set to `visibility`
 and `detail.message` set to the notification name.
@@ -24,8 +24,15 @@ Mount the widget once per element. Hiding the game keeps it mounted.
 If the host mounts again on the same element, only the latest mount records
 visibility events.
 
-The widget records these events locally through ReactEdge activity. The host
-controls analytics consent and whether to enable telemetry collection.
+The first `game-seen` starts an in-memory journey. Back sends `game-hidden`
+and Resume sends `game-seen`. For explicit Exit, dispatch `game-exit` before
+hiding or removing the widget, even if it is already paused. The next Play
+or page reload starts a fresh journey. All three signals need no payload.
+
+The host gates these signals on analytics consent. Withhold them on rejection
+and reload the page on withdrawal. The widget posts milestones to
+`journeyUrl` with `correlationId`, `sequence` and `event`.
+Analytics failures do not block answer evaluation.
 
 ## Run locally
 
@@ -33,7 +40,7 @@ Check out this widget at `widgets/listenintent` inside a ReactEdge platform
 checkout with its dependencies installed. The build loads shared presets from
 `../../packages/widget-build`.
 
-Follow the README in `py-api-listenintent` to start the Python FastAPI engine on
+Start the ListenIntent API on
 `http://localhost:8035`. Set `OPENAI_API_KEY` only in the engine’s environment.
 Allow the Vite origin (normally `http://localhost:5173`) in the engine’s CORS
 configuration.
@@ -51,24 +58,35 @@ the engine.
 
 ## Configure the API
 
-Set the public base URL in the **Listen Intent API base URL** field of `mise run configure:ui`
-or the matching prompt in `mise run configure`. Both save `LISTENINTENT_API_BASE_URL`
-for the store. Keep the OpenAI key out of these settings.
+The host runtime requires both `evaluateUrl` and `journeyUrl` under
+`integrations.listenintentApi`. Supply full HTTP or HTTPS URLs. Paths and
+origins can differ. Keep credentials, query strings and fragments out of these
+URLs. Keep the OpenAI key on the server.
 
-The browser host supplies this runtime configuration in
-`public/reactedge-runtime.json` for local development.
+For local development, `public/reactedge-runtime.json` contains the following
+settings.
 
 ```json
-{"integrations":{"listenintentApi":{"baseUrl":"http://localhost:8035"}}}
+{
+  "integrations": {
+    "listenintentApi": {
+      "evaluateUrl": "http://localhost:8035/v1/listenintent/evaluate",
+      "journeyUrl": "http://localhost:8035/v1/listenintent/journey"
+    }
+  }
+}
 ```
 
-Submitting sends the displayed story, level and answer to
-`POST /v1/listenintent/evaluate`. The API sends the exercise to OpenAI. Use fictional
+Submitting posts the displayed story, level and answer to `evaluateUrl`.
+Query parameters include a new `evaluationId`
+per submission, reused on retry, and the active journey's `correlationId` when
+available. An accepted answer leaves the journey open for further practice.
+The API sends the exercise to OpenAI. Use fictional
 examples and keep personal information out of answers. The SSR and npm previews need only the public contract.
 
 ## Verify
 
 From the platform root run `mise run widget-test -- listenintent` for Chromium.
-The browser suite intercepts evaluation requests and needs no API key.
+The browser suite intercepts journey and evaluation requests and needs no API key.
 From the widget directory run `TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test tests/*.test.ts`
 for configuration and preview tests.

@@ -1,4 +1,4 @@
-import {type Level, levels} from "../../../services/evaluate.ts";
+import {type Level, levels} from "../../../Model/ListenIntentModel.ts";
 import {useTranslationState} from "../../../state/Translation/useTranslationState.ts";
 
 type Props = {level: Level; changeLevel: (value: Level) => void};

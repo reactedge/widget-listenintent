@@ -1,4 +1,4 @@
-import type {Evaluation} from "../../../services/evaluate.ts";
+import type {Evaluation} from "../../../Model/ListenIntentModel.ts";
 import {useTranslationState} from "../../../state/Translation/useTranslationState.ts";
 
 export function Feedback({evaluation}: {evaluation: Evaluation}) {
