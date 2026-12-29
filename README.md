@@ -58,7 +58,8 @@ the engine.
 
 ## Configure the API
 
-Supply both full HTTP or HTTPS endpoint URLs in the host runtime. Paths and
+The host runtime requires both `evaluateUrl` and `journeyUrl` under
+`integrations.listenintentApi`. Supply full HTTP or HTTPS URLs. Paths and
 origins can differ. Keep credentials, query strings and fragments out of these
 URLs. Keep the OpenAI key on the server.
 
@@ -76,7 +77,6 @@ settings.
 }
 ```
 
-Existing hosts that supply only `baseUrl` retain the default routes shown above.
 Submitting posts the displayed story, level and answer to `evaluateUrl`.
 Query parameters include a new `evaluationId`
 per submission, reused on retry, and the active journey's `correlationId` when

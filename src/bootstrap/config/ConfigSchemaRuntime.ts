@@ -6,19 +6,7 @@ const endpoint = z.url({protocol: /^https?$/})
         return !url.username && !url.password && !/[?#]/.test(value);
     });
 
-// Keep the original routes only for hosts that still supply a base URL alone.
-const legacyApi = z.strictObject({baseUrl: endpoint}).transform(({baseUrl}) => {
-    const root = baseUrl.replace(/\/+$/, "");
-    return {
-        evaluateUrl: `${root}/v1/listenintent/evaluate`,
-        journeyUrl: `${root}/v1/listenintent/journey`
-    };
-});
-
-const listenintentApi = z.union([
-    z.object({evaluateUrl: endpoint, journeyUrl: endpoint}),
-    legacyApi
-]);
+const listenintentApi = z.object({evaluateUrl: endpoint, journeyUrl: endpoint});
 
 export const SchemaRuntimeConfig = z.object({
     integrations: z.object({listenintentApi})

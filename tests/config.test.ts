@@ -8,7 +8,6 @@ import runtime from "../public/reactedge-runtime.json" with {type: "json"};
 import {readPreviewConfig, readWidgetConfig} from "../src/bootstrap/config/Config.ts";
 import {renderHtml} from "../src/bootstrap/ssr/render.tsx";
 
-const baseUrl = "https://example.test/practice";
 const evaluateUrl = "https://example.test/answers/";
 const journeyUrl = "https://analytics.example.test/events";
 
@@ -29,21 +28,17 @@ test("Preview and browser validate the contract, with the service URL confined t
     assert.throws(() => readWidgetConfig(contract, {integrations: {}}));
 });
 
-test("Explicit service URLs override legacy routes and retain their configured paths", () => {
-    assert.deepEqual(resolveApi({evaluateUrl, journeyUrl, baseUrl}), {listenintentApi: {evaluateUrl, journeyUrl}});
-    assert.deepEqual(resolveApi({baseUrl: baseUrl + "/"}), {listenintentApi: {
-        evaluateUrl: baseUrl + "/v1/listenintent/evaluate",
-        journeyUrl: baseUrl + "/v1/listenintent/journey"
-    }});
+test("Service URLs retain their configured paths", () => {
+    assert.deepEqual(resolveApi({evaluateUrl, journeyUrl}), {listenintentApi: {evaluateUrl, journeyUrl}});
 });
 
-test("Reject missing or invalid endpoints even if a legacy base URL is provided", () => {
-    assert.throws(() => resolveApi({baseUrl, evaluateUrl}));
-    assert.throws(() => resolveApi({baseUrl, journeyUrl}));
-    for (const url of ["", "/relative", "file:///tmp", "https://name:secret@example.test", baseUrl + "?query=x", baseUrl + "#fragment"]) {
-        assert.throws(() => resolveApi({baseUrl: url}));
-        assert.throws(() => resolveApi({baseUrl, evaluateUrl: url, journeyUrl}));
-        assert.throws(() => resolveApi({baseUrl, evaluateUrl, journeyUrl: url}));
+test("Reject missing or invalid endpoints", () => {
+    assert.throws(() => resolveApi({}));
+    assert.throws(() => resolveApi({evaluateUrl}));
+    assert.throws(() => resolveApi({journeyUrl}));
+    for (const url of ["", "/relative", "file:///tmp", "https://name:secret@example.test", evaluateUrl + "?query=x", journeyUrl + "#fragment"]) {
+        assert.throws(() => resolveApi({evaluateUrl: url, journeyUrl}));
+        assert.throws(() => resolveApi({evaluateUrl, journeyUrl: url}));
     }
 });
 
