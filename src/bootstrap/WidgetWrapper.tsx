@@ -1,4 +1,4 @@
-import {recordGameVisibility} from "../activity/recordGameVisibility.ts";
+import {recordGameVisibility} from "../state/GameVisibility/recordGameVisibility.ts";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 import {readWidgetConfig} from "./config/Config.ts";
 import {WidgetConfigSchema} from "./config/ConfigSchema.ts";

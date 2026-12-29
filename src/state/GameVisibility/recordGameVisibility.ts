@@ -1,5 +1,5 @@
 import {WidgetActivity} from "@reactedge/framework/activity";
-import {WIDGET_ID} from "../bootstrap/config/Config.ts";
+import {WIDGET_ID} from "../../bootstrap/config/Config.ts";
 
 const visibilityListeners = new WeakMap<HTMLElement, AbortController>();
 
