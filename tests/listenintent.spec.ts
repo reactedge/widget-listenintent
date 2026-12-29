@@ -190,10 +190,9 @@ type Entry = "runtime" | "package";
 
 interface RuntimeApi {
     mount(host: HTMLElement, config: unknown, bootstrap: undefined, runtime: unknown): void;
-    unmount(host: HTMLElement): void;
 }
 
-async function renderHost(host: Locator, entry: Entry, title: string | null) {
+async function renderHost(host: Locator, entry: Entry, title: string) {
     await host.evaluate(async (container, options) => {
         if (!(container instanceof HTMLElement)) throw new Error("Missing host");
         const {entry, title, contract, service} = options;
@@ -202,19 +201,16 @@ async function renderHost(host: Locator, entry: Entry, title: string | null) {
         if (entry === "package") {
             const path = "/api/package.ts";
             const api = await import(path);
-            if (title === null) api.unmount(container);
-            else api.Widget({container, contract: config, bootstrap: undefined, runtime});
+            api.Widget({container, contract: config, bootstrap: undefined, runtime});
         } else {
             const api = (window as typeof window & {ReactEdge_listenintent: RuntimeApi}).ReactEdge_listenintent;
-            if (title === null) api.unmount(container);
-            else api.mount(container, config, undefined, runtime);
+            api.mount(container, config, undefined, runtime);
         }
     }, {entry, title, contract, service});
-    if (title === null) await expect(host).toBeEmpty();
-    else await expect(host.getByRole("heading", {name: title, exact: true})).toBeVisible();
+    await expect(host.getByRole("heading", {name: title, exact: true})).toBeVisible();
 }
 
-async function checkActivity(root: Locator, signal: VisibilitySignal, instance: string | null) {
+async function checkActivity(root: Locator, signal: VisibilitySignal, instance: string) {
     const activities = await root.evaluate((host, type) => {
         const records: unknown[] = [];
         const record = (event: Event) => records.push((event as CustomEvent<unknown>).detail);
@@ -226,7 +222,7 @@ async function checkActivity(root: Locator, signal: VisibilitySignal, instance: 
         return {descendantCount, records};
     }, signal);
     expect(activities.descendantCount).toBe(0);
-    expect(activities.records).toEqual(instance === null ? [] : [expect.objectContaining({
+    expect(activities.records).toEqual([expect.objectContaining({
         widget: "listenintent", instance, phase: "visibility", message: signal
     })]);
 }
@@ -240,7 +236,7 @@ async function expectVisibilityActivity(page: Page, signal: VisibilitySignal) {
     if (project.name !== "local" && !config.configFile?.endsWith("playwright.dev.config.ts")) return;
 
     for (const entry of ["runtime", "package"] as const) {
-        await test.step(`Verify ${entry} mount, update, unmount and remount`, async () => {
+        await test.step(`Verify ${entry} mount and update`, async () => {
             await page.evaluate(instance => {
                 const host = document.createElement("section");
                 host.dataset.instance = instance;
@@ -252,15 +248,17 @@ async function expectVisibilityActivity(page: Page, signal: VisibilitySignal) {
             await renderHost(other, entry, "Deuxième écoute");
             await checkActivity(other, signal, entry);
             await checkActivity(root, signal, primaryInstance);
-            await renderHost(other, entry, null);
-            await renderHost(other, entry, null);
-            await checkActivity(other, signal, null);
-            await checkActivity(root, signal, primaryInstance);
-            await renderHost(other, entry, "Nouvelle écoute");
-            await checkActivity(other, signal, entry);
-            await renderHost(other, entry, null);
         });
     }
+
+    await test.step("Remove host listeners when React unmounts the activity provider", async () => {
+        const counts = await page.evaluate(async type => {
+            const path = "/tests/activity-lifecycle.tsx";
+            const {activityCounts} = await import(path);
+            return activityCounts(type);
+        }, signal);
+        expect(counts).toEqual({mounted: 1, unmounted: 0});
+    });
 }
 
 test("Record an activity when the host notifies the widget that the game has been revealed.", async ({page}) => {

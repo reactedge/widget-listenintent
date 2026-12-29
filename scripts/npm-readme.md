@@ -16,5 +16,3 @@ interface strings to their translations. Exercise content and submitted answers 
 After the exercise renders, dispatch `game-seen` or `game-hidden` on its container.
 Each event produces one ReactEdge visibility activity. The host controls analytics
 consent and collection. Calling `Widget` again updates the same container.
-Import `unmount` from `@reactedge/listenintent` and call `unmount(container)`
-before removing the container to release its listeners.

@@ -5,7 +5,7 @@ import type { WidgetApi } from "@reactedge/public-api/widget";
 import type {ReactEdgeRuntimeConfig} from "@reactedge/public-api/runtime.ts";
 
 import {ElementHostProvider} from "@reactedge/framework/host.ts";
-import {Widget, unmount} from "../src/bootstrap/view/Widget.tsx";
+import {Widget} from "../src/bootstrap/view/Widget.tsx";
 
 const mount = (
     el: HTMLElement,
@@ -17,13 +17,12 @@ const mount = (
     Widget({container: hostProvider.getMountedHost(el), contract, bootstrap, runtime});
 };
 
-const api: WidgetApi & {unmount: typeof unmount} = {
+const api: WidgetApi = {
     mount,
-    unmount,
 };
 
 if (typeof window !== "undefined") {
     window[`ReactEdge_${WIDGET_ID}`] = api;
 }
 
-export { mount, unmount };
+export { mount };

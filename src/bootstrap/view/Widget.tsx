@@ -20,9 +20,3 @@ export function Widget(options: RuntimeWidgetOptions) {
     roots.set(container, root);
     if (!hydrate) root.render(element);
 }
-
-export function unmount(container: HTMLElement) {
-    const root = roots.get(container);
-    roots.delete(container);
-    root?.unmount();
-}
