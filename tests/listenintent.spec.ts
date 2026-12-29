@@ -251,12 +251,14 @@ async function expectVisibilityActivity(page: Page, signal: VisibilitySignal) {
         });
     }
 
-    await test.step("Keep one listener for the newest provider until it unmounts", async () => {
-        const counts = await page.evaluate(async type => {
-            const path = "/tests/activity-lifecycle.tsx";
-            const {activityCounts} = await import(path);
-            return activityCounts(type);
-        }, signal);
+    await test.step("Hydrate the npm preview without replacing the heading", async () => {
+        await page.goto(`/tests/activity-lifecycle.html?signal=${signal}`);
+        await expect(page.locator("body")).toHaveAttribute("data-heading-preserved", "true");
+        await checkActivity(page.locator('[data-instance="hydrated"]'), signal, "hydrated");
+    });
+
+    await test.step("Keep one listener for the newest widget root until it unmounts", async () => {
+        const counts = JSON.parse(await page.locator("#counts").innerText());
         expect(counts).toEqual({mounted: 1, replaced: 1, olderUnmounted: 1, bothUnmounted: 0});
     });
 }

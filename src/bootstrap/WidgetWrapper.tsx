@@ -1,3 +1,4 @@
+import {recordGameVisibility} from "../activity/recordGameVisibility.ts";
 import {useActivityContext} from "../activity/Context/useActivityContext.ts";
 import {readWidgetConfig} from "./config/Config.ts";
 import {WidgetConfigSchema} from "./config/ConfigSchema.ts";
@@ -16,9 +17,9 @@ export default function WidgetWrapper({contract, runtime}: Props) {
         // Keep the contract's dictionary available when only the runtime failed.
     }
 
-    return config ? <WidgetListenintent config={config} /> : (
+    return config ? <WidgetListenintent config={config} ref={recordGameVisibility} /> : (
         <TranslationStateProvider translations={WidgetConfigSchema.safeParse(contract).data?.translations ?? {}}>
-            <ConfigurationError />
+            <ConfigurationError ref={recordGameVisibility} />
         </TranslationStateProvider>
     );
 }

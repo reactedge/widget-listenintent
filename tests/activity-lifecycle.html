@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Listen Intent lifecycle</title>
+</head>
+<body>
+    <output id="counts"></output>
+    <script type="module">
+        import {activityCounts, hydrateHost} from "./activity-lifecycle.tsx";
+
+        const signal = new URLSearchParams(location.search).get("signal");
+        const contract = await fetch("/default.json").then(response => response.json());
+        const runtime = await fetch("/reactedge-runtime.json").then(response => response.json());
+        const inputs = {contract, runtime};
+        const preserved = await hydrateHost(inputs);
+        const counts = await activityCounts(signal, inputs);
+        document.querySelector("#counts").textContent = JSON.stringify(counts);
+        document.body.dataset.headingPreserved = String(preserved);
+    </script>
+</body>
+</html>

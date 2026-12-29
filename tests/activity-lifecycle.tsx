@@ -1,14 +1,30 @@
 import {act} from "react";
 import {createRoot} from "react-dom/client";
-import {ActivityContextProvider} from "../src/activity/Context/ActivityContextProvider.tsx";
+import {createPortal} from "react-dom";
+import {renderToString} from "react-dom/server";
+import {Widget} from "../api/package.ts";
+import {WidgetComponent} from "../api/ssr.tsx";
+import {WidgetRoot} from "../src/bootstrap/widget-root.tsx";
 
 Object.assign(globalThis, {IS_REACT_ACT_ENVIRONMENT: true});
 
-export async function activityCounts(signal: string) {
+type Inputs = {contract: unknown; runtime: unknown};
+
+export async function hydrateHost(inputs: Inputs) {
+    const container = document.createElement("section");
+    container.dataset.instance = "hydrated";
+    container.innerHTML = renderToString(<WidgetComponent contract={inputs.contract} />);
+    document.body.append(container);
+    const heading = container.querySelector("h2");
+    await act(() => Widget({...inputs, container, bootstrap: undefined, hydrate: true}));
+    return heading !== null && heading === container.querySelector("h2");
+}
+
+export async function activityCounts(signal: string, inputs: Inputs) {
     const host = document.createElement("section");
     const older = createRoot(document.createElement("section"));
     const newer = createRoot(document.createElement("section"));
-    const provider = <ActivityContextProvider hostElement={host}>{null}</ActivityContextProvider>;
+    const widget = createPortal(<WidgetRoot {...inputs} bootstrap={undefined} hostElement={host} />, host);
 
     function dispatch() {
         let count = 0;
@@ -19,9 +35,9 @@ export async function activityCounts(signal: string) {
         return count;
     }
 
-    await act(() => older.render(provider));
+    await act(() => older.render(widget));
     const mounted = dispatch();
-    await act(() => newer.render(provider));
+    await act(() => newer.render(widget));
     const replaced = dispatch();
     await act(() => older.unmount());
     const olderUnmounted = dispatch();
