@@ -10,3 +10,10 @@ Use the public contract in `public/default.json` with `integration.requires` set
 `POST /v1/listenintent/evaluate`. Only a submitted story, level and answer are sent.
 The preview needs only `contract`. Optional `contract.translations` maps French
 interface strings to their translations. Exercise content and submitted answers stay French.
+
+## Game visibility
+
+After the exercise renders, dispatch `game-seen` or `game-hidden` on its container.
+Each event produces one ReactEdge visibility activity. The host controls analytics
+consent and collection. Call `Widget` once per container. If the host mounts the
+exercise again, the new visibility listeners replace the previous pair.

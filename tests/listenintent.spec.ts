@@ -1,4 +1,4 @@
-import {expect, test, type Page} from "@playwright/test";
+import {expect, test, type Locator, type Page} from "@playwright/test";
 import contract from "../public/default.json" with {type: "json"};
 
 const service = "https://example.test/practice";
@@ -183,4 +183,90 @@ test("Read translated interface labels with French fallback.", async ({page}) =>
     await root.getByRole("button", {name: "Review my answer"}).click();
     await expect(root).toContainText("Well spotted!");
     expect((await request).postDataJSON()).toMatchObject({level: "intermediate", answer: description});
+});
+
+type VisibilitySignal = "game-seen" | "game-hidden";
+type Entry = "runtime" | "package";
+
+interface RuntimeApi {
+    mount(host: HTMLElement, config: unknown, bootstrap: undefined, runtime: unknown): void;
+}
+
+async function renderHost(host: Locator, entry: Entry, title: string) {
+    await host.evaluate(async (container, options) => {
+        if (!(container instanceof HTMLElement)) throw new Error("Missing host");
+        const {entry, title, contract, service} = options;
+        const config = {...contract, data: {title}};
+        const runtime = {integrations: {listenintentApi: {baseUrl: service}}};
+        if (entry === "package") {
+            const path = "/api/package.ts";
+            const api = await import(path);
+            api.Widget({container, contract: config, bootstrap: undefined, runtime});
+        } else {
+            const api = (window as typeof window & {ReactEdge_listenintent: RuntimeApi}).ReactEdge_listenintent;
+            api.mount(container, config, undefined, runtime);
+        }
+    }, {entry, title, contract, service});
+    await expect(host.getByRole("heading", {name: title, exact: true})).toBeVisible();
+}
+
+async function checkActivity(root: Locator, signal: VisibilitySignal, instance: string) {
+    const activities = await root.evaluate((host, type) => {
+        const records: unknown[] = [];
+        const record = (event: Event) => records.push((event as CustomEvent<unknown>).detail);
+        window.addEventListener("reactedge:activity", record);
+        host.querySelector("blockquote")?.dispatchEvent(new CustomEvent(type, {bubbles: true}));
+        const descendantCount = records.length;
+        host.dispatchEvent(new CustomEvent(type));
+        window.removeEventListener("reactedge:activity", record);
+        return {descendantCount, records};
+    }, signal);
+    expect(activities.descendantCount).toBe(0);
+    expect(activities.records).toEqual([expect.objectContaining({
+        widget: "listenintent", instance, phase: "visibility", message: signal
+    })]);
+}
+
+async function expectVisibilityActivity(page: Page, signal: VisibilitySignal) {
+    const {root, story} = await open(page);
+    await expect(story).toBeVisible();
+    const primaryInstance = await root.getAttribute("data-instance") ?? "listenintent";
+    await checkActivity(root, signal, primaryInstance);
+    const {project, config} = test.info();
+    if (project.name !== "local" && !config.configFile?.endsWith("playwright.dev.config.ts")) return;
+
+    for (const entry of ["runtime", "package"] as const) {
+        await test.step(`Verify ${entry} mount and update`, async () => {
+            await page.evaluate(instance => {
+                const host = document.createElement("section");
+                host.dataset.instance = instance;
+                document.body.append(host);
+            }, entry);
+            const other = page.locator(`[data-instance="${entry}"]`);
+            await renderHost(other, entry, "Première écoute");
+            await checkActivity(other, signal, entry);
+            await renderHost(other, entry, "Deuxième écoute");
+            await checkActivity(other, signal, entry);
+            await checkActivity(root, signal, primaryInstance);
+        });
+    }
+
+    await test.step("Hydrate the npm preview without replacing the heading", async () => {
+        await page.goto(`/tests/activity-lifecycle.html?signal=${signal}`);
+        await expect(page.locator("body")).toHaveAttribute("data-heading-preserved", "true");
+        await checkActivity(page.locator('[data-instance="hydrated"]'), signal, "hydrated");
+    });
+
+    await test.step("Keep one listener for the newest widget root until it unmounts", async () => {
+        const counts = JSON.parse(await page.locator("#counts").innerText());
+        expect(counts).toEqual({mounted: 1, replaced: 1, olderUnmounted: 1, bothUnmounted: 0});
+    });
+}
+
+test("Record an activity when the host notifies the widget that the game has been revealed.", async ({page}) => {
+    await test.step("records activity when game-seen is received", () => expectVisibilityActivity(page, "game-seen"));
+});
+
+test("Record an activity when the host notifies the widget that the game has been hidden.", async ({page}) => {
+    await test.step("records activity when game-hidden is received", () => expectVisibilityActivity(page, "game-hidden"));
 });
