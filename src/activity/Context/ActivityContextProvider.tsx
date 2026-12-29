@@ -1,4 +1,4 @@
-import {type ReactNode, useEffect, useMemo} from "react";
+import {type ReactNode, useLayoutEffect, useMemo} from "react";
 import {WIDGET_ID} from "../../bootstrap/config/Config.ts";
 import {LocalInstanceStateContext} from "./ActivityContext.tsx";
 import {WidgetActivity} from "@reactedge/framework/activity";
@@ -9,6 +9,7 @@ interface InstanceStateProviderProps {
 }
 
 const LocalStateProvider = LocalInstanceStateContext.Provider;
+const visibilityListeners = new WeakMap<HTMLElement, AbortController>();
 
 export const ActivityContextProvider: React.FC<InstanceStateProviderProps> = ({
          children,
@@ -18,17 +19,23 @@ export const ActivityContextProvider: React.FC<InstanceStateProviderProps> = ({
     const instance = (hostElement ?? document.documentElement).dataset.instance;
     const activity = useMemo(() => new WidgetActivity(WIDGET_ID, instance), [instance]);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!hostElement) return;
+        // The runtime can mount a new root before the previous one cleans up.
+        visibilityListeners.get(hostElement)?.abort();
+        const controller = new AbortController();
+        visibilityListeners.set(hostElement, controller);
+
         function recordVisibility(event: Event) {
             if (event.target === hostElement) activity.log("visibility", event.type);
         }
 
-        hostElement.addEventListener("game-seen", recordVisibility);
-        hostElement.addEventListener("game-hidden", recordVisibility);
+        const {signal} = controller;
+        hostElement.addEventListener("game-seen", recordVisibility, {signal});
+        hostElement.addEventListener("game-hidden", recordVisibility, {signal});
         return () => {
-            hostElement.removeEventListener("game-seen", recordVisibility);
-            hostElement.removeEventListener("game-hidden", recordVisibility);
+            controller.abort();
+            if (visibilityListeners.get(hostElement) === controller) visibilityListeners.delete(hostElement);
         };
     }, [activity, hostElement]);
 

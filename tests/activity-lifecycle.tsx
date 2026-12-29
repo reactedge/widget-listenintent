@@ -6,20 +6,25 @@ Object.assign(globalThis, {IS_REACT_ACT_ENVIRONMENT: true});
 
 export async function activityCounts(signal: string) {
     const host = document.createElement("section");
-    const root = createRoot(host);
-    await act(() => root.render(<ActivityContextProvider hostElement={host}>{null}</ActivityContextProvider>));
+    const older = createRoot(document.createElement("section"));
+    const newer = createRoot(document.createElement("section"));
+    const provider = <ActivityContextProvider hostElement={host}>{null}</ActivityContextProvider>;
 
-    let count = 0;
-    const record = () => { count++; };
-    window.addEventListener("reactedge:activity", record);
-    try {
+    function dispatch() {
+        let count = 0;
+        const record = () => { count++; };
+        window.addEventListener("reactedge:activity", record);
         host.dispatchEvent(new CustomEvent(signal));
-        const mounted = count;
-        await act(() => root.unmount());
-        count = 0;
-        host.dispatchEvent(new CustomEvent(signal));
-        return {mounted, unmounted: count};
-    } finally {
         window.removeEventListener("reactedge:activity", record);
+        return count;
     }
+
+    await act(() => older.render(provider));
+    const mounted = dispatch();
+    await act(() => newer.render(provider));
+    const replaced = dispatch();
+    await act(() => older.unmount());
+    const olderUnmounted = dispatch();
+    await act(() => newer.unmount());
+    return {mounted, replaced, olderUnmounted, bothUnmounted: dispatch()};
 }

@@ -251,13 +251,13 @@ async function expectVisibilityActivity(page: Page, signal: VisibilitySignal) {
         });
     }
 
-    await test.step("Remove host listeners when React unmounts the activity provider", async () => {
+    await test.step("Keep one listener for the newest provider until it unmounts", async () => {
         const counts = await page.evaluate(async type => {
             const path = "/tests/activity-lifecycle.tsx";
             const {activityCounts} = await import(path);
             return activityCounts(type);
         }, signal);
-        expect(counts).toEqual({mounted: 1, unmounted: 0});
+        expect(counts).toEqual({mounted: 1, replaced: 1, olderUnmounted: 1, bothUnmounted: 0});
     });
 }
 

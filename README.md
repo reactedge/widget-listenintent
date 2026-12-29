@@ -20,8 +20,9 @@ element when the host reveals or hides it. Each notification produces one
 `reactedge:activity` event on `window` with `detail.phase` set to `visibility`
 and `detail.message` set to the notification name.
 
-Calling `mount` again on the same element updates that instance. Hiding the game
-alone keeps it mounted.
+Mount the widget once per element. Hiding the game keeps it mounted.
+If the host mounts again on the same element, only the latest mount records
+visibility events.
 
 The widget records these events locally through ReactEdge activity. The host
 controls analytics consent and whether to enable telemetry collection.
