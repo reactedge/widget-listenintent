@@ -1,4 +1,5 @@
 import {z} from "zod";
+import type {Attempt} from "../state/GameVisibility/gameJourney.ts";
 
 export const levels = {
     beginner: "Débutant",
@@ -16,8 +17,11 @@ const evaluation = z.object({
 });
 export type Evaluation = z.infer<typeof evaluation>;
 
-export async function evaluate(baseUrl: string, submission: Submission, signal: AbortSignal): Promise<Evaluation> {
-    const response = await fetch(`${baseUrl}/v1/listenintent/evaluate`, {
+export async function evaluate(baseUrl: string, submission: Submission, attempt: Attempt, signal: AbortSignal): Promise<Evaluation> {
+    const url = new URL(`${baseUrl}/v1/listenintent/evaluate`);
+    url.searchParams.set("evaluationId", attempt.evaluationId);
+    if (attempt.correlationId) url.searchParams.set("correlationId", attempt.correlationId);
+    const response = await fetch(url, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(submission),

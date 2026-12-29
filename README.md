@@ -15,7 +15,7 @@ An instruction such as « Demandez un planning fixe » jumps to advice.
 
 ## Game visibility
 
-Dispatch a `game-seen` or `game-hidden` event on the mounted `<listenintent-widget>`
+With analytics consent, dispatch a `game-seen` or `game-hidden` event on the mounted `<listenintent-widget>`
 element when the host reveals or hides it. Each notification produces one
 `reactedge:activity` event on `window` with `detail.phase` set to `visibility`
 and `detail.message` set to the notification name.
@@ -24,8 +24,15 @@ Mount the widget once per element. Hiding the game keeps it mounted.
 If the host mounts again on the same element, only the latest mount records
 visibility events.
 
-The widget records these events locally through ReactEdge activity. The host
-controls analytics consent and whether to enable telemetry collection.
+The first `game-seen` starts an in-memory journey. Back sends `game-hidden`
+and Resume sends `game-seen`. For explicit Exit, dispatch `game-exit` before
+hiding or removing the widget, even if it is already paused. The next Play
+or page reload starts a fresh journey. All three signals need no payload.
+
+The host gates these signals on analytics consent. Withhold them on rejection
+and reload the page on withdrawal. The widget posts milestones to
+`POST /v1/listenintent/journey` with `correlationId`, `sequence` and `event`.
+Analytics failures do not block answer evaluation.
 
 ## Run locally
 
@@ -63,12 +70,15 @@ The browser host supplies this runtime configuration in
 ```
 
 Submitting sends the displayed story, level and answer to
-`POST /v1/listenintent/evaluate`. The API sends the exercise to OpenAI. Use fictional
+`POST /v1/listenintent/evaluate`. Query parameters include a new `evaluationId`
+per submission, reused on retry, and the active journey's `correlationId` when
+available. An accepted answer leaves the journey open for further practice.
+The API sends the exercise to OpenAI. Use fictional
 examples and keep personal information out of answers. The SSR and npm previews need only the public contract.
 
 ## Verify
 
 From the platform root run `mise run widget-test -- listenintent` for Chromium.
-The browser suite intercepts evaluation requests and needs no API key.
+The browser suite intercepts journey and evaluation requests and needs no API key.
 From the widget directory run `TSX_TSCONFIG_PATH=tsconfig.app.json node --import tsx --test tests/*.test.ts`
 for configuration and preview tests.

@@ -8,12 +8,13 @@ import {Feedback} from "./Exercise/Feedback.tsx";
 
 export function Exercise({config}: {config: WidgetViewConfig}) {
     const {t} = useTranslationState();
-    const {index, story, level, changeLevel, nextStory, answer, edit, submit, result} = useExercise(config.integrations?.listenintentApi.baseUrl);
+    const {bindGame, index, story, level, changeLevel, nextStory, answer, edit, submit, result} =
+        useExercise(config.integrations?.listenintentApi.baseUrl);
     const pending = result.status === "pending";
     const action = result.status === "error" ? "Réessayer" : "Analyser ma réponse";
 
     return (
-        <form className="exercise" onSubmit={submit}>
+        <form ref={bindGame} className="exercise" onSubmit={submit}>
             <header>
                 <h2>{t(config.data.title)}</h2>
                 <LevelPicker level={level} changeLevel={changeLevel} />
