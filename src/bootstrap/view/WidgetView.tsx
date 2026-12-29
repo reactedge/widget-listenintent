@@ -1,6 +1,6 @@
 import {readPreviewConfig} from "../config/Config.ts";
-import {WidgetLearntolisten} from "../../components/WidgetLearntolisten.tsx";
+import {WidgetListenintent} from "../../components/WidgetListenintent.tsx";
 
 export function WidgetView({contract}: {contract: unknown}) {
-    return <WidgetLearntolisten config={readPreviewConfig(contract)} />;
+    return <WidgetListenintent config={readPreviewConfig(contract)} />;
 }
